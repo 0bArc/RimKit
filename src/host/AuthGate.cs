@@ -191,8 +191,7 @@ namespace RimKit
                 if (pid.StartsWith(id + "_", StringComparison.OrdinalIgnoreCase)) return m;
             }
 
-            string assembliesDir = NativeAbi.ResolveDllDirectory();
-            string modRoot = Directory.GetParent(assembliesDir ?? "")?.FullName;
+            string modRoot = NativeAbi.ResolveModRoot();
             if (string.IsNullOrEmpty(modRoot)) return null;
             foreach (ModContentPack m in LoadedModManager.RunningModsListForReading)
             {

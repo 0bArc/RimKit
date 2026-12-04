@@ -213,6 +213,29 @@ bool load_meta(const fs::path& mod_dir, ModMeta& m, std::string& err) {
     return true;
 }
 
+std::vector<fs::path> content_roots(const fs::path& mod_dir) {
+    std::vector<fs::path> roots{mod_dir};
+    auto add = [&](const std::string& folder) {
+        if (folder.empty() || folder == "/" || folder == "." || folder == "./") return;
+        const fs::path p = mod_dir / folder;
+        std::error_code ec;
+        if (!fs::is_directory(p, ec)) return;
+        for (const fs::path& r : roots) {
+            if (fs::equivalent(r, p, ec)) return;
+        }
+        roots.push_back(p);
+    };
+    add("Common");
+    ModMeta m;
+    std::string err;
+    if (fs::exists(mod_dir / "meta.lua") && load_meta(mod_dir, m, err)) {
+        for (const auto& kv : m.version_folders) {
+            for (const std::string& folder : kv.second) add(folder);
+        }
+    }
+    return roots;
+}
+
 int write_extras(const fs::path& mod_dir) {
     ModMeta m;
     std::string err;
@@ -334,6 +357,84 @@ fs::path find_core(const std::vector<std::string>& args) {
 
 }  // namespace
 
+// ---------------------------------------------------------------- steam lookup
+
+namespace {
+
+fs::path steam_root() {
+#ifdef _WIN32
+    const struct {
+        HKEY hive;
+        const char* key;
+        const char* value;
+    } places[] = {
+        {HKEY_CURRENT_USER, "Software\\Valve\\Steam", "SteamPath"},
+        {HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath"},
+        {HKEY_LOCAL_MACHINE, "SOFTWARE\\Valve\\Steam", "InstallPath"},
+    };
+    for (const auto& p : places) {
+        char buf[1024];
+        DWORD size = sizeof(buf);
+        if (RegGetValueA(p.hive, p.key, p.value, RRF_RT_REG_SZ, nullptr, buf, &size) == ERROR_SUCCESS) {
+            fs::path root(buf);
+            if (fs::is_directory(root)) return root;
+        }
+    }
+#else
+    if (const char* home = std::getenv("HOME")) {
+        for (const char* sub : {".steam/steam", ".local/share/Steam", "Library/Application Support/Steam"}) {
+            fs::path root = fs::path(home) / sub;
+            if (fs::is_directory(root)) return root;
+        }
+    }
+#endif
+    return {};
+}
+
+}  // namespace
+
+std::vector<fs::path> steam_libraries() {
+    std::vector<fs::path> libs;
+    const fs::path root = steam_root();
+    if (root.empty()) return libs;
+    libs.push_back(root);
+    // steamapps/libraryfolders.vdf lists every library as "path" "<folder>", with backslashes doubled.
+    std::ifstream in(root / "steamapps" / "libraryfolders.vdf");
+    const std::regex path_line("^\\s*\"path\"\\s*\"(.*)\"\\s*$");
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        std::smatch m;
+        if (!std::regex_match(line, m, path_line)) continue;
+        std::string raw = m[1].str(), value;
+        for (size_t i = 0; i < raw.size(); ++i) {
+            if (raw[i] == '\\' && i + 1 < raw.size()) ++i;
+            value += raw[i];
+        }
+        const fs::path lib(value);
+        bool seen = false;
+        for (const auto& l : libs) {
+            std::error_code ec;
+            if (fs::equivalent(l, lib, ec)) seen = true;
+        }
+        if (!seen && fs::is_directory(lib)) libs.push_back(lib);
+    }
+    return libs;
+}
+
+fs::path find_rimworld_dir() {
+    for (const char* name : {"RimWorldDir", "RIMWORLD_DIR"}) {
+        if (const char* env = std::getenv(name)) {
+            if (*env && fs::is_directory(env)) return fs::path(env);
+        }
+    }
+    for (const auto& lib : steam_libraries()) {
+        const fs::path dir = lib / "steamapps" / "common" / "RimWorld";
+        if (fs::is_directory(dir)) return dir;
+    }
+    return {};
+}
+
 namespace {
 
 std::string env_or(const char* name, const std::string& fallback) {
@@ -374,11 +475,15 @@ static int cmd_test_in_game(const fs::path& mod_dir, const std::vector<std::stri
                   << "Put scripts that call game.itest.suite(...) there, see docs/guide/testing.md (Testing in the game).\n";
         return 2;
     }
-    fs::path game_dir = option_value(args, "--game", env_or("RIMWORLD_DIR", ""));
-    if (game_dir.empty()) game_dir = "C:/Program Files (x86)/Steam/steamapps/common/RimWorld";
+    fs::path game_dir = option_value(args, "--game");
+    if (game_dir.empty()) game_dir = find_rimworld_dir();
+    if (game_dir.empty()) {
+        std::cerr << "RimWorld not found in any Steam library. Pass --game <folder> or set RimWorldDir.\n";
+        return 2;
+    }
     const fs::path exe = game_dir / "RimWorldWin64.exe";
     if (!fs::exists(exe)) {
-        std::cerr << "RimWorldWin64.exe not found in " << game_dir.string() << ". Pass --game <folder> or set RIMWORLD_DIR.\n";
+        std::cerr << "RimWorldWin64.exe not found in " << game_dir.string() << ". Pass --game <folder> or set RimWorldDir.\n";
         return 2;
     }
 

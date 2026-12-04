@@ -36,7 +36,7 @@ namespace RimKit
             {
                 string assembliesDir = NativeAbi.ResolveDllDirectory();
                 string hostPath = Path.Combine(assembliesDir ?? "", "RimLuaHost.dll");
-                string modRoot = Directory.GetParent(assembliesDir ?? "")?.FullName ?? assembliesDir;
+                string modRoot = NativeAbi.ResolveModRoot();
                 string nativePath = Path.Combine(modRoot ?? "", "Native", "rimlua_core.dll");
                 hostSha = HashFile(hostPath);
                 nativeSha = HashFile(nativePath);

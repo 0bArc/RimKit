@@ -29,7 +29,7 @@ Your Luau mod runs in a C++ core (the Luau VM, a sandbox and the `game.*` bindin
 ## Install and make a mod
 
 ```powershell
-rimkit build                                   # build the core and the host
+rimkit build                                   # build the core and the host (once for RimWorld 1.6, once for 1.7)
 .\bin\rimkit.exe mod ship .                    # install RimKit into RimWorld's Mods folder
 .\bin\rimkit.exe mod ship .\src\examples\damage
 
@@ -67,10 +67,12 @@ npx --yes @vscode/vsce package --no-dependencies
 code --install-extension .\rimkit-<version>.vsix
 ```
 
+RimKit supports RimWorld 1.6 and 1.7. The host is built per game version: `dotnet build src/host/RimLuaHost.csproj -c Release -p:GameVersion=1.6` writes `mod/1.6/Assemblies` (net48, Harmony 2) and `-p:GameVersion=1.7` writes `mod/1.7/Assemblies` (net10.0, Harmony 3). Game and Harmony references come from NuGet (`Krafs.Rimworld.Ref`, `Lib.Harmony`), so no game install is needed to build. See [build and ship](infrastructure/docs/guide/build.md).
+
 ## Layout
 
 ```text
-mod/             the RimWorld package (About, Assemblies, Auth, Defs, Lua, Native)
+mod/             the RimWorld package (About, LoadFolders.xml, Common, 1.6, 1.7, Auth, Lua, Native)
 src/api/         kit tables and the API data the tools read
 src/host/        C# host
 src/native/      C++ core and the rimkit CLI

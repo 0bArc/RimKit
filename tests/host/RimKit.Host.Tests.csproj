@@ -1,20 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Unit tests for the pure parts of the host. They compile the host sources directly, so they need the same
        RimWorld references as src/host (set RimWorldDir if the game is installed elsewhere). -->
+  <!-- Build and run per game version, like src/host: dotnet test tests/host/RimKit.Host.Tests.csproj -p:GameVersion=1.7 (or 1.6).
+       References come from NuGet. The few tests that load real game types need the matching game install: set RimWorldDir
+       (environment variable, or a property in the ignored tests/host/Directory.Build.props.user). -->
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
     <LangVersion>11.0</LangVersion>
     <IsPackable>false</IsPackable>
-    <RimWorldDir Condition="'$(RimWorldDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\RimWorld</RimWorldDir>
-    <HarmonyWorkshopDir Condition="'$(HarmonyWorkshopDir)' == ''">C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\2009463077</HarmonyWorkshopDir>
-    <HarmonyPath Condition="'$(HarmonyPath)' == '' and Exists('$(HarmonyWorkshopDir)\Current\Assemblies\0Harmony.dll')">$(HarmonyWorkshopDir)\Current\Assemblies\0Harmony.dll</HarmonyPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+    <OutputPath>bin\$(GameVersion)\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GameVersion)' == '1.6'">
+    <TargetFramework>net48</TargetFramework>
+    <DefineConstants>$(DefineConstants);RW16</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GameVersion)' == '1.7'">
+    <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);RW17</DefineConstants>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,10 +43,20 @@
     <Compile Include="..\..\src\host\NativeAbi.cs" Link="host\NativeAbi.cs" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldDir)\RimWorldWin64_Data\Managed\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>$(RimWorldDir)\RimWorldWin64_Data\Managed\UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
-    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(RimWorldDir)\RimWorldWin64_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
-    <Reference Include="0Harmony"><HintPath>$(HarmonyPath)</HintPath><Private>False</Private></Reference>
+  <ItemGroup Condition="'$(GameVersion)' == '1.6'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GameVersion)' == '1.7'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" />
+  </ItemGroup>
+
+  <!-- Where GameAssemblies looks for the game DLLs when the RimWorldDir environment variable is not set. Lands in obj/ only. -->
+  <ItemGroup Condition="'$(RimWorldDir)' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RimWorldDir</_Parameter1>
+      <_Parameter2>$(RimWorldDir)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

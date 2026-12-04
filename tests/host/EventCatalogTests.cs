@@ -47,7 +47,7 @@ namespace RimKit.Host.Tests
                 Assert.True(AccessTools.Method(typeof(EventPatches), e.PatchMethod) != null, e.Name + " patch method " + e.PatchMethod);
         }
 
-        [Fact]
+        [GameFact]
         public void EveryTargetResolvesInTheGame()
         {
             foreach (var e in Patched())
@@ -58,7 +58,7 @@ namespace RimKit.Host.Tests
         // exists in Unity's class library, cannot be compiled by the plain .NET Framework here. That says nothing about the patch.
         private static bool EnvironmentLimit(System.Exception ex) => ex.Message.Contains("ECall methods") || ex.Message.Contains("KeyValuePair`2.Deconstruct");
 
-        [Fact]
+        [GameFact]
         public void HarmonyAcceptsEveryPatch()
         {
             // Same calls as EventCatalog.Subscribe, but the exception is reported here and not through the game's logger.

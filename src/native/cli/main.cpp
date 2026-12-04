@@ -536,18 +536,26 @@ static void lua_value_to_xml(std::ostringstream& out, const std::string& name, c
     (void)is_li;
 }
 
-static int write_lua_defs_files(const fs::path& modDir) {
-    const fs::path defsDir = modDir / "Defs";
-    if (!fs::exists(defsDir)) {
-        return 0;
-    }
+// Every .lua file under <root>/<sub> for the mod root, Common/ and the folders in meta.version_folders.
+static std::vector<fs::path> lua_scripts_under(const fs::path& modDir, const char* sub) {
     std::vector<fs::path> scripts;
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(defsDir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
-            scripts.push_back(it->path());
+    for (const fs::path& root : rkcli::content_roots(modDir)) {
+        const fs::path dir = root / sub;
+        std::error_code ec;
+        if (!fs::exists(dir, ec)) {
+            continue;
+        }
+        for (auto it = fs::recursive_directory_iterator(dir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
+                scripts.push_back(it->path());
+            }
         }
     }
+    return scripts;
+}
+
+static int write_lua_defs_files(const fs::path& modDir) {
+    std::vector<fs::path> scripts = lua_scripts_under(modDir, "Defs");
     std::sort(scripts.begin(), scripts.end());
     for (const fs::path& script : scripts) {
         fs::path out_path = script;
@@ -634,17 +642,7 @@ static int write_lua_defs_files(const fs::path& modDir) {
 // translation files can be Lua too:   return { MyMod_Hello = "Hello {0}", MyMod_Bye = "Goodbye" }
 
 static int write_lua_language_files(const fs::path& modDir) {
-    const fs::path langDir = modDir / "Languages";
-    if (!fs::exists(langDir)) {
-        return 0;
-    }
-    std::vector<fs::path> scripts;
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(langDir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
-            scripts.push_back(it->path());
-        }
-    }
+    std::vector<fs::path> scripts = lua_scripts_under(modDir, "Languages");
     std::sort(scripts.begin(), scripts.end());
     for (const fs::path& script : scripts) {
         fs::path out_path = script;
@@ -860,7 +858,12 @@ static bool is_ship_root_name(const std::string& name) {
             return true;
         }
     }
-    return false;
+    // Shared and per-game-version load folders from LoadFolders.xml (Common/, 1.6/, 1.7/ ...).
+    if (name == "Common") {
+        return true;
+    }
+    return name.size() >= 3 && std::isdigit(static_cast<unsigned char>(name[0])) && name[1] == '.' &&
+           std::all_of(name.begin() + 2, name.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
 }
 
 static void copy_mod_payload(const fs::path& from, const fs::path& to) {
@@ -889,20 +892,10 @@ static fs::path default_mods_dir() {
             return p;
         }
     }
-    const char* home = std::getenv("USERPROFILE");
-    std::vector<fs::path> candidates;
-    if (home) {
-        candidates.push_back(fs::path(home) / "AppData" / "LocalLow" / "Ludeon Studios" / "RimWorld by Ludeon Studios" /
-                             "Mods");
-    }
-    candidates.push_back(R"(C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(C:\Program Files\Steam\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(D:\SteamLibrary\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(E:\SteamLibrary\steamapps\common\RimWorld\Mods)");
-    for (const auto& p : candidates) {
-        if (fs::exists(p)) {
-            return p;
-        }
+    // The game's own Mods folder: RimWorldDir, else RimWorld in a Steam library. No fixed install paths.
+    const fs::path game = rkcli::find_rimworld_dir();
+    if (!game.empty() && fs::is_directory(game / "Mods")) {
+        return game / "Mods";
     }
     return {};
 }
@@ -1027,15 +1020,14 @@ static fs::path find_harmony_dll() {
     if (env && fs::exists(env)) {
         return fs::path(env);
     }
-    std::vector<fs::path> candidates = {
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/Current/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/1.5/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/1.4/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/Assemblies/0Harmony.dll"),
-    };
-    for (const auto& p : candidates) {
-        if (fs::exists(p)) {
-            return p;
+    // The Harmony Workshop item (294100/2009463077) in any Steam library. No fixed install paths.
+    for (const auto& lib : rkcli::steam_libraries()) {
+        const fs::path item = lib / "steamapps" / "workshop" / "content" / "294100" / "2009463077";
+        for (const char* sub : {"Current", "1.7", "1.6", "1.5", "1.4", ""}) {
+            const fs::path p = item / sub / "Assemblies" / "0Harmony.dll";
+            if (fs::exists(p)) {
+                return p;
+            }
         }
     }
     return {};
@@ -1050,10 +1042,17 @@ static int regenerate_allowlist(const fs::path& root) {
         return std::system(cmd.c_str()) == 0 ? 0 : 1;
     }
     fs::path pkg = kit_package_dir(root);
-    fs::path host = pkg / "Assemblies" / "RimLuaHost.dll";
+    // The host is built once per game version (1.6/Assemblies, 1.7/Assemblies); every built copy goes into the allowlist.
+    std::vector<fs::path> hosts;
+    for (const char* sub : {"1.6", "1.7"}) {
+        fs::path p = pkg / sub / "Assemblies" / "RimLuaHost.dll";
+        if (fs::exists(p)) {
+            hosts.push_back(p);
+        }
+    }
     fs::path native = pkg / "Native" / "rimlua_core.dll";
     fs::path harmony = find_harmony_dll();
-    if (!fs::exists(host) || !fs::exists(native)) {
+    if (hosts.empty() || !fs::exists(native)) {
         std::cerr << "allowlist: missing host or native DLL under " << pkg << "\n";
         return 1;
     }
@@ -1062,9 +1061,17 @@ static int regenerate_allowlist(const fs::path& root) {
         return 1;
     }
     std::string hSha = sha256_file_powershell(harmony);
-    std::string hostSha = sha256_file_powershell(host);
     std::string nativeSha = sha256_file_powershell(native);
-    if (hSha.empty() || hostSha.empty() || nativeSha.empty()) {
+    std::string hostList;
+    for (const auto& h : hosts) {
+        std::string s = sha256_file_powershell(h);
+        if (s.empty()) {
+            hostList.clear();
+            break;
+        }
+        hostList += (hostList.empty() ? "\"" : ", \"") + s + "\"";
+    }
+    if (hSha.empty() || hostList.empty() || nativeSha.empty()) {
         std::cerr << "allowlist: hash failed\n";
         return 1;
     }
@@ -1076,11 +1083,11 @@ static int regenerate_allowlist(const fs::path& root) {
       << "  \"version\": 1,\n"
       << "  \"note\": \"Accepted SHA256 digests for a Stratware release. Rebuild/ship updates this file.\",\n"
       << "  \"harmony\": [\"" << hSha << "\"],\n"
-      << "  \"rimkit_host\": [\"" << hostSha << "\"],\n"
+      << "  \"rimkit_host\": [" << hostList << "],\n"
       << "  \"rimkit_native\": [\"" << nativeSha << "\"]\n"
       << "}\n";
     std::cout << "Wrote " << out << "\n";
-    std::cout << "  harmony=" << hSha.substr(0, 8) << " host=" << hostSha.substr(0, 8)
+    std::cout << "  harmony=" << hSha.substr(0, 8) << " hosts=" << hosts.size()
               << " native=" << nativeSha.substr(0, 8) << "\n";
     return 0;
 }
@@ -1136,12 +1143,15 @@ static int cmd_build() {
     if (rc != 0) {
         return rc;
     }
+    // One host build per game version: mod/1.6/Assemblies (net48) and mod/1.7/Assemblies (net10.0).
     fs::path hostProj = root / "src" / "host" / "RimLuaHost.csproj";
-    std::string dotnet = "dotnet build \"" + hostProj.string() + "\" -c Release";
-    std::cout << "Running " << dotnet << "\n";
-    rc = std::system(dotnet.c_str());
-    if (rc != 0) {
-        return rc;
+    for (const char* gameVersion : {"1.6", "1.7"}) {
+        std::string dotnet = "dotnet build \"" + hostProj.string() + "\" -c Release -p:GameVersion=" + gameVersion;
+        std::cout << "Running " << dotnet << "\n";
+        rc = std::system(dotnet.c_str());
+        if (rc != 0) {
+            return rc;
+        }
     }
     return regenerate_allowlist(root);
 }

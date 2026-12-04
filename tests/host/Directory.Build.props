@@ -1,0 +1,10 @@
+<Project>
+  <!-- RimKit host is built once per RimWorld version: dotnet build src/host/RimLuaHost.csproj -p:GameVersion=1.6 (or 1.7).
+       GameVersion is set here (before the SDK props) so each version gets its own obj folder and restore. -->
+  <PropertyGroup>
+    <GameVersion Condition="'$(GameVersion)' == ''">1.6</GameVersion>
+    <BaseIntermediateOutputPath>obj\$(GameVersion)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <!-- Optional machine-local overrides (ignored by git through *.user). Never put install paths in tracked files. -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.props.user" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.props.user')" />
+</Project>

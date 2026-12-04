@@ -209,8 +209,7 @@ namespace RimKit
         {
             try
             {
-                string assembliesDir = NativeAbi.ResolveDllDirectory();
-                string modRoot = Directory.GetParent(assembliesDir)?.FullName ?? assembliesDir;
+                string modRoot = NativeAbi.ResolveModRoot();
                 Application.OpenURL(new Uri(modRoot).AbsoluteUri);
             }
             catch (Exception e)

@@ -14,6 +14,10 @@ mod/Assemblies/*.dll
 mod/Assemblies/*.pdb
 mod/Assemblies/*.xml
 !mod/Assemblies/.gitkeep
+mod/1.*/Assemblies/*.dll
+mod/1.*/Assemblies/*.pdb
+mod/1.*/Assemblies/*.xml
+!mod/1.*/Assemblies/.gitkeep
 mod/Native/*.dll
 mod/Native/*.pdb
 !mod/Native/.gitkeep
