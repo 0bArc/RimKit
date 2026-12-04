@@ -894,20 +894,10 @@ static fs::path default_mods_dir() {
             return p;
         }
     }
-    const char* home = std::getenv("USERPROFILE");
-    std::vector<fs::path> candidates;
-    if (home) {
-        candidates.push_back(fs::path(home) / "AppData" / "LocalLow" / "Ludeon Studios" / "RimWorld by Ludeon Studios" /
-                             "Mods");
-    }
-    candidates.push_back(R"(C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(C:\Program Files\Steam\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(D:\SteamLibrary\steamapps\common\RimWorld\Mods)");
-    candidates.push_back(R"(E:\SteamLibrary\steamapps\common\RimWorld\Mods)");
-    for (const auto& p : candidates) {
-        if (fs::exists(p)) {
-            return p;
-        }
+    // The game's own Mods folder: RimWorldDir, else RimWorld in a Steam library. No fixed install paths.
+    const fs::path game = rkcli::find_rimworld_dir();
+    if (!game.empty() && fs::is_directory(game / "Mods")) {
+        return game / "Mods";
     }
     return {};
 }
@@ -1032,15 +1022,14 @@ static fs::path find_harmony_dll() {
     if (env && fs::exists(env)) {
         return fs::path(env);
     }
-    std::vector<fs::path> candidates = {
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/Current/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/1.5/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/1.4/Assemblies/0Harmony.dll"),
-        fs::path("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100/2009463077/Assemblies/0Harmony.dll"),
-    };
-    for (const auto& p : candidates) {
-        if (fs::exists(p)) {
-            return p;
+    // The Harmony Workshop item (294100/2009463077) in any Steam library. No fixed install paths.
+    for (const auto& lib : rkcli::steam_libraries()) {
+        const fs::path item = lib / "steamapps" / "workshop" / "content" / "294100" / "2009463077";
+        for (const char* sub : {"Current", "1.7", "1.6", "1.5", "1.4", ""}) {
+            const fs::path p = item / sub / "Assemblies" / "0Harmony.dll";
+            if (fs::exists(p)) {
+                return p;
+            }
         }
     }
     return {};

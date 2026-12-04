@@ -6,7 +6,7 @@
 rimkit mod ship path\to\MyMod
 ```
 
-Writes `About/About.xml` from `meta.lua` and copies the mod into your RimWorld `Mods` folder. The folder is `RIMWORLD_MODS` if set, otherwise the default Steam locations. Pass a Mods folder as a second argument to override.
+Writes `About/About.xml` from `meta.lua` and copies the mod into your RimWorld `Mods` folder. The folder is `RIMWORLD_MODS` if set, otherwise the `Mods` folder of the game found through `RimWorldDir` or your Steam libraries. Pass a Mods folder as a second argument to override.
 
 RimWorld locks DLLs while it runs. Close the game before shipping RimKit itself.
 

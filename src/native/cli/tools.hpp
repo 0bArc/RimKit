@@ -23,6 +23,12 @@ struct ModMeta {
 // Set by main.cpp: copies a mod's shippable folders.
 extern std::function<void(const fs::path&, const fs::path&)> copy_payload;
 
+// Steam's own folder plus every library in its steamapps/libraryfolders.vdf. Empty when Steam is not installed.
+std::vector<fs::path> steam_libraries();
+// The RimWorld install: the RimWorldDir (or RIMWORLD_DIR) environment variable, else steamapps/common/RimWorld in a Steam
+// library. Empty when not found. No fixed install paths.
+fs::path find_rimworld_dir();
+
 bool load_meta(const fs::path& mod_dir, ModMeta& meta, std::string& err);
 // About/RimKit.json (version, capabilities, budget) and LoadFolders.xml, written next to About.xml by rimkit mod sync.
 int write_extras(const fs::path& mod_dir);
