@@ -187,5 +187,20 @@ namespace RimKit
             string asm = typeof(NativeAbi).Assembly.Location;
             return string.IsNullOrEmpty(asm) ? Directory.GetCurrentDirectory() : Path.GetDirectoryName(asm);
         }
+
+        // The mod root (the folder with About/, Native/, Auth/, Lua/). The host DLL sits in <root>/<version>/Assemblies
+        // (for example 1.6/Assemblies or 1.7/Assemblies, see LoadFolders.xml) or, in older layouts, in <root>/Assemblies.
+        public static string ResolveModRoot()
+        {
+            string assembliesDir = ResolveDllDirectory();
+            string parent = Directory.GetParent(assembliesDir ?? "")?.FullName;
+            if (string.IsNullOrEmpty(parent)) return assembliesDir;
+            if (!Directory.Exists(Path.Combine(parent, "About")))
+            {
+                string grand = Directory.GetParent(parent)?.FullName;
+                if (!string.IsNullOrEmpty(grand) && Directory.Exists(Path.Combine(grand, "About"))) return grand;
+            }
+            return parent;
+        }
     }
 }

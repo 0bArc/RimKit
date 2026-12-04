@@ -39,13 +39,16 @@ function findHarmony() {
 // The Helm control library, one file per platform. It is optional: a package without it simply has no Helm.
 const helmFiles = { windows: "helm.dll", linux: "libhelm.so", macos: "libhelm.dylib" };
 
-const hostPath = path.join(modDir, "Assemblies", "RimLuaHost.dll");
+// The host is built once per game version (see mod/LoadFolders.xml); every copy must be in the allowlist.
+const gameVersions = ["1.6", "1.7"];
+const hostPathsIn = (dir) => gameVersions.map((v) => path.join(dir, v, "Assemblies", "RimLuaHost.dll"));
+const hostPaths = hostPathsIn(modDir);
 const nativePath = path.join(modDir, "Native", "rimlua_core.dll");
 const allowPath = path.join(modDir, "Auth", "allowlist.json");
-for (const p of [hostPath, nativePath]) if (!fs.existsSync(p)) fail("missing " + path.relative(root, p) + " (build first)");
+for (const p of [...hostPaths, nativePath]) if (!fs.existsSync(p)) fail("missing " + path.relative(root, p) + " (build first)");
 if (problems) process.exit(1);
 
-const host = sha(hostPath);
+const hosts = hostPaths.map(sha);
 const native = sha(nativePath);
 
 if (!flag("--verify")) {
@@ -66,7 +69,7 @@ if (!flag("--verify")) {
     version: 1,
     note: "Accepted SHA256 digests for a Stratware release. Rebuild/ship updates this file.",
     harmony,
-    rimkit_host: [host],
+    rimkit_host: hosts,
     rimkit_native: [native],
     helm,
   };
@@ -78,12 +81,12 @@ if (!flag("--verify")) {
 }
 
 function verifyTree(dir, label) {
-  const h = path.join(dir, "Assemblies", "RimLuaHost.dll");
+  const hs = hostPathsIn(dir);
   const n = path.join(dir, "Native", "rimlua_core.dll");
   const a = path.join(dir, "Auth", "allowlist.json");
-  if (![h, n, a].every((f) => fs.existsSync(f))) return fail(label + ": host, native or allowlist missing");
+  if (![...hs, n, a].every((f) => fs.existsSync(f))) return fail(label + ": host, native or allowlist missing");
   const list = JSON.parse(fs.readFileSync(a, "utf8"));
-  if (!(list.rimkit_host || []).includes(sha(h))) fail(label + ": host hash is not in the allowlist");
+  for (const h of hs) if (!(list.rimkit_host || []).includes(sha(h))) fail(label + ": " + path.relative(dir, h) + " hash is not in the allowlist");
   if (!(list.rimkit_native || []).includes(sha(n))) fail(label + ": native hash is not in the allowlist");
   if (!(list.harmony || []).length) fail(label + ": allowlist has no Harmony hash");
   for (const [platform, file] of Object.entries(helmFiles)) {
@@ -114,5 +117,5 @@ if (target && !problems) {
   verifyTree(target, "deployed copy");
 }
 
-console.log(`release: host ${host.slice(0, 8)} native ${native.slice(0, 8)}, ${problems} problem(s)`);
+console.log(`release: hosts ${hosts.map((h) => h.slice(0, 8)).join(",")} native ${native.slice(0, 8)}, ${problems} problem(s)`);
 process.exit(problems ? 1 : 0);

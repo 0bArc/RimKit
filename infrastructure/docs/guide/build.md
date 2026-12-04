@@ -12,21 +12,34 @@ RimWorld locks DLLs while it runs. Close the game before shipping RimKit itself.
 
 ## Build the kit from source
 
-You need Visual Studio (C++ tools), CMake, the .NET SDK, RimWorld and the Harmony workshop mod.
+You need Visual Studio (C++ tools), CMake and the .NET 10 SDK. The game and Harmony references come from NuGet, so the build does not need RimWorld installed.
 
 ```powershell
 rimkit build
 ```
 
-That runs the native build (`src\native\build_release.bat`), builds the host (`dotnet build src\host\RimLuaHost.csproj -c Release`), and regenerates `mod/Auth/allowlist.json` from the built DLL hashes. Outputs go to `mod/Assemblies`, `mod/Native`, and `bin\rimkit.exe`.
+That runs the native build (`src\native\build_release.bat`), builds the host once per game version, and regenerates `mod/Auth/allowlist.json` from the built DLL hashes (both host builds are listed). Outputs go to `mod/1.6/Assemblies`, `mod/1.7/Assemblies`, `mod/Native`, and `bin\rimkit.exe`.
 
-If RimWorld or Harmony are not in the default place:
+To build the host by hand:
 
 ```powershell
-dotnet build .\src\host\RimLuaHost.csproj -c Release `
-  /p:RimWorldDir="D:\SteamLibrary\steamapps\common\RimWorld" `
-  /p:HarmonyPath="D:\SteamLibrary\steamapps\workshop\content\294100\2009463077\Current\Assemblies\0Harmony.dll"
+dotnet build .\src\host\RimLuaHost.csproj -c Release -p:GameVersion=1.6   # net48, Krafs.Rimworld.Ref 1.6.*, Lib.Harmony 2.x
+dotnet build .\src\host\RimLuaHost.csproj -c Release -p:GameVersion=1.7   # net10.0, Krafs.Rimworld.Ref 1.7.*, Lib.Harmony 3.x
 ```
+
+Code that differs between the two versions goes in `#if RW16` / `#if RW17` blocks.
+
+### Game versions and load folders
+
+`mod/LoadFolders.xml` (written by `rimkit mod sync` from `meta.version_folders`) loads `Common/` plus `1.6/` on RimWorld 1.6 and `Common/` plus `1.7/` on 1.7. `Common/` holds the Defs and Languages that work on both; each version folder holds only its `Assemblies/`. `About/`, `Auth/`, `Lua/` and `Native/` stay at the mod root.
+
+### Host unit tests
+
+```powershell
+dotnet test .\tests\host\RimKit.Host.Tests.csproj -p:GameVersion=1.7
+```
+
+A few tests load real game types and need the matching game install. Point them at it with the `RimWorldDir` environment variable, or put a `RimWorldDir` property in `tests\host\Directory.Build.props.user` (ignored by git; never commit an install path).
 
 Then ship the kit itself the same way:
 

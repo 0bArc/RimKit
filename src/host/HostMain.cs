@@ -23,7 +23,7 @@ namespace RimKit
                 var harmony = new Harmony(HarmonyId);
                 HarmonyBridge.Init(harmony);
                 EventCatalog.Init(harmony);
-                harmony.PatchAll();
+                harmony.PatchAll(typeof(HostMain).Assembly);
 
                 BindCallbacksAndInit();
                 // Wait until play + auth.
@@ -66,7 +66,7 @@ namespace RimKit
             }
 
             // Native DLL lives under Native/, not Assemblies/.
-            string modRoot = Directory.GetParent(assembliesDir)?.FullName;
+            string modRoot = NativeAbi.ResolveModRoot();
             string nativeDir = Path.Combine(modRoot ?? assembliesDir, "Native");
             string nativeDll = Path.Combine(nativeDir, "rimlua_core.dll");
             if (!File.Exists(nativeDll))

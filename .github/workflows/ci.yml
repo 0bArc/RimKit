@@ -96,8 +96,11 @@ jobs:
     runs-on: [self-hosted, rimworld]
     steps:
       - uses: actions/checkout@v4
-      - run: dotnet build src/host/RimLuaHost.csproj -c Release
-      - name: Host unit tests
-        run: dotnet test tests/host/RimKit.Host.Tests.csproj
+      - name: Build the host for RimWorld 1.6 and 1.7
+        run: |
+          dotnet build src/host/RimLuaHost.csproj -c Release -p:GameVersion=1.6
+          dotnet build src/host/RimLuaHost.csproj -c Release -p:GameVersion=1.7
+      - name: Host unit tests (against the runner's installed game; set RimWorldDir on the runner)
+        run: dotnet test tests/host/RimKit.Host.Tests.csproj -p:GameVersion=1.7
       - name: Release check (hashes match the allowlist)
         run: node infrastructure/tools/release.js --verify
