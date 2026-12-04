@@ -536,18 +536,26 @@ static void lua_value_to_xml(std::ostringstream& out, const std::string& name, c
     (void)is_li;
 }
 
-static int write_lua_defs_files(const fs::path& modDir) {
-    const fs::path defsDir = modDir / "Defs";
-    if (!fs::exists(defsDir)) {
-        return 0;
-    }
+// Every .lua file under <root>/<sub> for the mod root, Common/ and the folders in meta.version_folders.
+static std::vector<fs::path> lua_scripts_under(const fs::path& modDir, const char* sub) {
     std::vector<fs::path> scripts;
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(defsDir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
-            scripts.push_back(it->path());
+    for (const fs::path& root : rkcli::content_roots(modDir)) {
+        const fs::path dir = root / sub;
+        std::error_code ec;
+        if (!fs::exists(dir, ec)) {
+            continue;
+        }
+        for (auto it = fs::recursive_directory_iterator(dir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
+                scripts.push_back(it->path());
+            }
         }
     }
+    return scripts;
+}
+
+static int write_lua_defs_files(const fs::path& modDir) {
+    std::vector<fs::path> scripts = lua_scripts_under(modDir, "Defs");
     std::sort(scripts.begin(), scripts.end());
     for (const fs::path& script : scripts) {
         fs::path out_path = script;
@@ -634,17 +642,7 @@ static int write_lua_defs_files(const fs::path& modDir) {
 // translation files can be Lua too:   return { MyMod_Hello = "Hello {0}", MyMod_Bye = "Goodbye" }
 
 static int write_lua_language_files(const fs::path& modDir) {
-    const fs::path langDir = modDir / "Languages";
-    if (!fs::exists(langDir)) {
-        return 0;
-    }
-    std::vector<fs::path> scripts;
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(langDir, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (it->is_regular_file(ec) && it->path().extension() == ".lua") {
-            scripts.push_back(it->path());
-        }
-    }
+    std::vector<fs::path> scripts = lua_scripts_under(modDir, "Languages");
     std::sort(scripts.begin(), scripts.end());
     for (const fs::path& script : scripts) {
         fs::path out_path = script;

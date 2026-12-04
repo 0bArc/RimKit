@@ -369,8 +369,19 @@ int content_check(const fs::path& mod_dir, bool quiet) {
     std::regex def_re("<defName>\\s*([^<\\s]+)\\s*</defName>");
     std::regex tex_re("<texPath>\\s*([^<\\s]+)\\s*</texPath>");
     int def_files = 0;
+    const std::vector<fs::path> roots = content_roots(mod_dir);
+    // The version folder (such as "1.7") a mod-relative path sits in, or "" for the mod root and Common/.
+    auto version_root = [&](const std::string& rel) -> std::string {
+        const std::string first = rel.substr(0, rel.find('/'));
+        if (first == "Common") return "";
+        for (size_t i = 1; i < roots.size(); ++i) {
+            if (roots[i].filename().string() == first) return first;
+        }
+        return "";
+    };
+    for (const fs::path& root : roots)
     for (const char* sub : {"Defs", "Patches"}) {
-        for (const fs::path& f : files_with(mod_dir / sub, ".xml")) {
+        for (const fs::path& f : files_with(root / sub, ".xml")) {
             ++def_files;
             const std::string text = read_all(f);
             const std::string bad = xml_balance(text);
@@ -382,7 +393,10 @@ int content_check(const fs::path& mod_dir, bool quiet) {
             if (std::string(sub) == "Defs") {
                 for (const std::string& name : all_matches(text, def_re)) {
                     auto it = seen.find(name);
-                    if (it != seen.end() && it->second != rel) rep.warn("defName " + name + " is defined in " + it->second + " and " + rel);
+                    // The same def in 1.6/ and 1.7/ is fine: the game loads only one of those folders.
+                    const bool other_version = it != seen.end() && version_root(it->second) != version_root(rel) &&
+                                               !version_root(it->second).empty() && !version_root(rel).empty();
+                    if (it != seen.end() && it->second != rel && !other_version) rep.warn("defName " + name + " is defined in " + it->second + " and " + rel);
                     seen[name] = rel;
                 }
                 for (const std::string& tex : all_matches(text, tex_re)) {
@@ -405,8 +419,19 @@ int content_check(const fs::path& mod_dir, bool quiet) {
     if (def_files) rep.ok(std::to_string(def_files) + " Defs/Patches file(s) are well formed, " + std::to_string(seen.size()) + " defs");
 
     // Translation: every translate("Key") needs an English string, strings nobody uses are noise, other languages should keep up.
-    const fs::path langs = mod_dir / "Languages";
-    const auto english = keyed_of(langs / "English");
+    // Keys merge across the mod root, Common/ and the version folders.
+    std::map<std::string, std::string> english;
+    std::map<std::string, std::map<std::string, std::string>> other_langs;
+    for (const fs::path& root : roots) {
+        const fs::path langs = root / "Languages";
+        for (const auto& kv : keyed_of(langs / "English")) english.insert(kv);
+        std::error_code lec;
+        if (!fs::exists(langs, lec)) continue;
+        for (auto& e : fs::directory_iterator(langs, lec)) {
+            if (!e.is_directory() || e.path().filename() == "English") continue;
+            for (const auto& kv : keyed_of(e.path())) other_langs[e.path().filename().string()].insert(kv);
+        }
+    }
     const auto uses = translate_uses(mod_dir);
     for (const std::string& key : uses) {
         if (!english.count(key)) rep.error("translate(\"" + key + "\") has no English string in Languages/English/Keyed");
@@ -417,15 +442,10 @@ int content_check(const fs::path& mod_dir, bool quiet) {
         if (!uses.count(kv.first)) ++unused;
     }
     if (unused) rep.warn(std::to_string(unused) + " English key(s) are not used by any translate(...) call in Lua (fine if Defs use them)");
-    std::error_code ec;
-    if (fs::exists(langs, ec)) {
-        for (auto& e : fs::directory_iterator(langs, ec)) {
-            if (!e.is_directory() || e.path().filename() == "English") continue;
-            const auto other = keyed_of(e.path());
-            int missing = 0;
-            for (const auto& kv : english) if (!other.count(kv.first)) ++missing;
-            if (missing) rep.warn(e.path().filename().string() + " is missing " + std::to_string(missing) + " key(s). rimkit mod i18n missing " + e.path().filename().string());
-        }
+    for (const auto& lang : other_langs) {
+        int missing = 0;
+        for (const auto& kv : english) if (!lang.second.count(kv.first)) ++missing;
+        if (missing) rep.warn(lang.first + " is missing " + std::to_string(missing) + " key(s). rimkit mod i18n missing " + lang.first);
     }
 
     // Capabilities: the permissions the Lua will need should be declared.

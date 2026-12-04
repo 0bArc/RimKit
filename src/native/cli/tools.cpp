@@ -213,6 +213,29 @@ bool load_meta(const fs::path& mod_dir, ModMeta& m, std::string& err) {
     return true;
 }
 
+std::vector<fs::path> content_roots(const fs::path& mod_dir) {
+    std::vector<fs::path> roots{mod_dir};
+    auto add = [&](const std::string& folder) {
+        if (folder.empty() || folder == "/" || folder == "." || folder == "./") return;
+        const fs::path p = mod_dir / folder;
+        std::error_code ec;
+        if (!fs::is_directory(p, ec)) return;
+        for (const fs::path& r : roots) {
+            if (fs::equivalent(r, p, ec)) return;
+        }
+        roots.push_back(p);
+    };
+    add("Common");
+    ModMeta m;
+    std::string err;
+    if (fs::exists(mod_dir / "meta.lua") && load_meta(mod_dir, m, err)) {
+        for (const auto& kv : m.version_folders) {
+            for (const std::string& folder : kv.second) add(folder);
+        }
+    }
+    return roots;
+}
+
 int write_extras(const fs::path& mod_dir) {
     ModMeta m;
     std::string err;
