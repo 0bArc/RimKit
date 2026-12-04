@@ -30,6 +30,8 @@ std::vector<fs::path> steam_libraries();
 fs::path find_rimworld_dir();
 
 bool load_meta(const fs::path& mod_dir, ModMeta& meta, std::string& err);
+// Folders that hold Defs, Patches and Languages: the mod root, Common/ and every folder named in meta.version_folders that exists.
+std::vector<fs::path> content_roots(const fs::path& mod_dir);
 // About/RimKit.json (version, capabilities, budget) and LoadFolders.xml, written next to About.xml by rimkit mod sync.
 int write_extras(const fs::path& mod_dir);
 // LICENSE, CREDITS, CHANGELOG, Workshop.md and a first test for a new mod.
