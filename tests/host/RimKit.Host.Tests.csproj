@@ -44,12 +44,12 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(GameVersion)' == '1.6'">
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.*" />
-    <PackageReference Include="Lib.Harmony" Version="2.3.*" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameVersion)' == '1.7'">
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.*-*" />
-    <PackageReference Include="Lib.Harmony" Version="3.0.*-*" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" />
   </ItemGroup>
 
   <!-- Where GameAssemblies looks for the game DLLs when the RimWorldDir environment variable is not set. Lands in obj/ only. -->

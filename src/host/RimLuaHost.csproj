@@ -28,12 +28,12 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(GameVersion)' == '1.6'">
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.*" />
-    <PackageReference Include="Lib.Harmony" Version="2.3.*" ExcludeAssets="runtime" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameVersion)' == '1.7'">
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.*-*" />
-    <PackageReference Include="Lib.Harmony" Version="3.0.*-*" ExcludeAssets="runtime" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.10" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <Target Name="ValidateGameVersion" BeforeTargets="Restore;CollectPackageReferences;ResolveReferences">

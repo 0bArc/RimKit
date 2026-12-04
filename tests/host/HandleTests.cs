@@ -12,7 +12,7 @@ namespace RimKit.Host.Tests
 
         static HandleTests() { GameAssemblies.Ensure(); }
 
-        [Fact]
+        [GameFact]
         public void SameObjectGetsTheSameHandle()
         {
             ObjectHandles.Clear();
@@ -23,14 +23,14 @@ namespace RimKit.Host.Tests
             Assert.Equal(a, b);
         }
 
-        [Fact]
+        [GameFact]
         public void DifferentObjectsGetDifferentHandles()
         {
             ObjectHandles.Clear();
             Assert.NotEqual(ObjectHandles.GetOrAdd(new Plain()), ObjectHandles.GetOrAdd(new Plain()));
         }
 
-        [Fact]
+        [GameFact]
         public void GetReturnsTheObjectAndNullForTheWrongTypeOrAnUnknownHandle()
         {
             ObjectHandles.Clear();
@@ -48,7 +48,7 @@ namespace RimKit.Host.Tests
             Assert.Equal(0, ObjectHandles.GetOrAdd(null));
         }
 
-        [Fact]
+        [GameFact]
         public void ClearInvalidatesEveryHandle()
         {
             ObjectHandles.Clear();

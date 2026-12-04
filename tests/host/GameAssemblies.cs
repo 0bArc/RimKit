@@ -12,17 +12,27 @@ namespace RimKit.Host.Tests
     {
         private static bool installed;
 
+        // The game folder, or null when RimWorldDir is not set or does not exist.
+        public static string Root
+        {
+            get
+            {
+                string root = Environment.GetEnvironmentVariable("RimWorldDir");
+                if (string.IsNullOrEmpty(root))
+                {
+                    foreach (AssemblyMetadataAttribute m in typeof(GameAssemblies).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+                        if (m.Key == "RimWorldDir") root = m.Value;
+                }
+                return !string.IsNullOrEmpty(root) && Directory.Exists(root) ? root : null;
+            }
+        }
+
         public static void Ensure()
         {
             if (installed) return;
             installed = true;
-            string root = Environment.GetEnvironmentVariable("RimWorldDir");
-            if (string.IsNullOrEmpty(root))
-            {
-                foreach (AssemblyMetadataAttribute m in typeof(GameAssemblies).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
-                    if (m.Key == "RimWorldDir") root = m.Value;
-            }
-            if (string.IsNullOrEmpty(root)) return;
+            string root = Root;
+            if (root == null) return;
             string[] folders = { Path.Combine(root, "RimWorldWin64_Data", "Managed"), root };
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
@@ -35,6 +45,16 @@ namespace RimKit.Host.Tests
 
                 return null;
             };
+        }
+    }
+
+    // A test that loads real game types. Without a game install it is skipped instead of failing.
+    internal sealed class GameFactAttribute : Xunit.FactAttribute
+    {
+        public GameFactAttribute()
+        {
+            if (GameAssemblies.Root == null)
+                Skip = "needs the RimWorld install: set RimWorldDir (environment variable or tests/host/Directory.Build.props.user)";
         }
     }
 }

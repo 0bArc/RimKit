@@ -9,7 +9,7 @@ Research summary for supporting both RimWorld 1.6 and 1.7 in one mod. Every conf
   - Source: [SteamDB Update Summary](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGuMR0cN6NA8YJdZPbvxxWnozOaL7nBAVoLXfuENzhF3gPl1ACqB5EFoBqaX8bc9vH3dGlPoYPV3FdwRznwhho_LtapeCCR_v5NMFjnshJ971MHzWidGrErvz55Jl7n6A==)
 - **Hardware Requirement:** Waylith requires Vulkan 1.0/1.2 support; older PCs without Vulkan remain on 1.6.
   - Source: [Reddit / Steam 1.7 Notes](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEomtxHRnEMpGP0xn6dytyNnEnYGl5zZYrt4C_a96NwLJ5enW2RNZMkTfLwn1uTtFZtPsWzlnDK6kTG2MgpeiNVGZLY9EH864ai9V-6cmahOEMm5Y3ptOYbKP9PjA-V2nQ6CXMUx1nnKQH6BrXQTz3Gfq7pt7zdOeGaYe1CimWFxA4KWkznZhVVq-JBEwFcU_5bupZFhOQ9wA==)
-- **Official RimWorld Wiki / Ludeon Forum 1.7 Mod-Updating Guide:** **Unconfirmed** — `site:rimworldwiki.com` returned no pages for `1.7` or `LoadFolders.xml`, and `site:ludeon.com/forums` did not return a direct Ludeon forum 1.7 mod-updating guide URL.
+- **Official RimWorld Wiki / Ludeon Forum 1.7 Mod-Updating Guide:** **Unconfirmed**: `site:rimworldwiki.com` returned no pages for `1.7` or `LoadFolders.xml`, and `site:ludeon.com/forums` did not return a direct Ludeon forum 1.7 mod-updating guide URL.
 
 ## 2. `Krafs.Rimworld.Ref` NuGet Package Versions
 
@@ -19,7 +19,7 @@ Research summary for supporting both RimWorld 1.6 and 1.7 in one mod. Every conf
 - **RimWorld 1.7:** Targets `net10.0`. Observed exact prerelease version strings: `1.7.4981-unstable` and `1.7.5014-unstable` (wildcard `1.7.*-*` includes prereleases). Whether a non-`-unstable` stable `1.7.x` NuGet version string is published is **unconfirmed**.
   - Source: [NuGet Krafs.Rimworld.Ref 1.7](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGQMXiDhZSe2yp-v24Ec_yMBjduyUVNBvmAh5IK-mMt3twV-iaF8-nLNSSSsio1KvU7QXy56BgtMJU1Hf4Wdy4f6uoqqS31nglBuQawiLaPZKn8w5DpzGHBYAM=)
   - Source: [GitHub Krafs.Rimworld.Ref 1.7 Notes](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHX6mnBdwSiEW9ysrMTCZw1ygglFtRynay-adxsrSAEpRpwy8LbolENvE-Z7M9aq0aIrgY9qsV2v6Yr8rLcSkzBsmvXbhYkv5_d84TBQe7fP_RWUv8a)
-- **RimRef 1.7 Packaging Change:** Unlike 1.1–1.6, `Krafs.Rimworld.Ref` for 1.7 does not bundle .NET/mscorlib assemblies (standard .NET 10 APIs come from the .NET 10 SDK); custom Ludeon .NET additions (e.g., `WaylithClr`) are omitted from SDK reference assemblies and must be accessed via reflection or `[UnsafeAccessor]`.
+- **RimRef 1.7 Packaging Change:** Unlike 1.1 to 1.6, `Krafs.Rimworld.Ref` for 1.7 does not bundle .NET/mscorlib assemblies (standard .NET 10 APIs come from the .NET 10 SDK); custom Ludeon .NET additions (e.g., `WaylithClr`) are omitted from SDK reference assemblies and must be accessed via reflection or `[UnsafeAccessor]`.
   - Source: [GitHub Krafs.Rimworld.Ref](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQE6BOaNud7NXf2OQtO3dr9Uruuag4btHkwoTsB7wmX-KdMbox4WStmI5LzwAPOGd9jSPTQSEGqYIr6zEaJdxNa-KEOvD76TmETGbprIGobnMaAkSChPWuDx2GCrQn7Je7VAadjrFg==)
 
 ## 3. `Lib.Harmony` Version for RimWorld 1.7
